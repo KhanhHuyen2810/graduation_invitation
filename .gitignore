@@ -1,0 +1,4 @@
+node_modules/
+data/rsvps.json
+invitation_list.xlsx
+.env

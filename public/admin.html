@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="vi">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width,initial-scale=1">
+        <title>Danh sách phản hồi</title>
+        <link rel="stylesheet" href="/style.css">
+        <style>
+            .admin{max-width:760px;margin:auto;padding:40px 20px}.admin h1{font:600 36px 'Playfair Display',serif}.admin form{display:flex;gap:8px;max-width:480px}.admin input{flex:1;padding:12px;border:1px solid #dacbbb;border-radius:4px}.admin button{border:0;background:#bb6872;color:white;padding:0 18px;border-radius:4px;cursor:pointer}.counts{display:flex;gap:12px;margin:25px 0}.count{padding:14px 18px;background:#fffaf3;border:1px solid #ecdfd1;border-radius:6px}.columns{display:grid;grid-template-columns:1fr 1fr;gap:18px}.list{background:#fffaf3;padding:18px;border:1px solid #ecdfd1;border-radius:6px}.list h2{font:600 20px 'Playfair Display',serif}.list li{padding:8px 0;border-bottom:1px solid #eee4da;font-size:14px}.admin-message{font-size:13px;color:#81695a}@media(max-width:560px){.columns{grid-template-columns:1fr}}
+        </style>
+    </head>
+    <body>
+        <main class="admin">
+            <p class="eyebrow">PRIVATE RSVP DASHBOARD</p>
+            <h1>Phản hồi khách mời</h1>
+            <p class="admin-message">Nhập mã quản trị để xem danh sách. Đặt mã bằng biến môi trường <code>RSVP_ADMIN_KEY</code>.</p>
+            <form id="form">
+                <input id="key" type="password" placeholder="Mã quản trị" required>
+                <button>Xem danh sách</button>
+            </form>
+            <p id="message" class="admin-message" role="status"></p>
+            <section id="results" hidden>
+                <div class="counts">
+                    <div class="count">Sẽ đến: <strong id="yesCount">0</strong></div>
+                    <div class="count">Bận: <strong id="noCount">0</strong></div>
+                </div>
+                <div class="columns">
+                    <section class="list">
+                        <h2>Tham gia</h2>
+                        <ol id="yesList"></ol>
+                    </section>
+                    <section class="list">
+                        <h2>Không tham gia</h2>
+                        <ol id="noList"></ol>
+                    </section>
+                </div>
+            </section>
+        </main>
+        <script>
+            const form=document.querySelector('#form'),
+            message=document.querySelector('#message'),
+            results=document.querySelector('#results');
+            
+            form.addEventListener('submit',async event=>{
+                event.preventDefault();
+                message.textContent='Đang tải…';
+                results.hidden=true;
+                try {
+                    const r=await fetch('/api/admin/rsvps', {headers:{'x-admin-key':document.querySelector('#key').value}});
+                    const data=await r.json();if(!r.ok)throw Error(data.error||'Không tải được danh sách.');
+                    for(const [key,rows] of [['yes',data.yes], ['no',data.no]]){
+                        const list=document.querySelector(`#${key}List`);
+                        list.replaceChildren(...rows.map(row=>{
+                            const li=document.createElement('li');
+                            li.textContent=row.name;return li}));
+                            document.querySelector(`#${key}Count`).textContent=rows.length}results.hidden=false;
+                            message.textContent='';
+                    }
+                catch(error){message.textContent=error.message}
+                }
+            );
+</script></body></html>
