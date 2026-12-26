@@ -158,9 +158,12 @@
     }
     .envelope.expanded .close-invitation { display: block; }
     .close-invitation:hover { background: #f6eae0; }
-    .envelope.expanded .letter { overflow: hidden; }
+    .envelope.expanded .letter {
+      overflow-x: hidden; overflow-y: auto;
+      -webkit-overflow-scrolling: touch; overscroll-behavior-y: contain;
+    }
     .envelope.expanded .letter-inner {
-      height: 100%; min-height: 0; overflow: hidden;
+      height: auto; min-height: 100%; overflow: visible;
       padding: clamp(10px, 2.8vh, 26px) clamp(18px, 5vw, 42px);
     }
     .envelope.expanded .tiny-star { font-size: clamp(18px, 2.8vh, 25px); }
