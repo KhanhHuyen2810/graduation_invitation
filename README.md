@@ -1,6 +1,6 @@
 # Thiệp mời tốt nghiệp
 
-Website nhỏ gồm thiệp mở bằng hoạt ảnh, hai lựa chọn RSVP và trang tổng hợp phản hồi.
+Website nhỏ gồm thiệp mở bằng hoạt ảnh, hai lựa chọn RSVP và trang tổng hợp phản hồi. Khách được nhận diện bằng tên trong đường dẫn; không cần danh sách Excel.
 
 ## Chỉnh nội dung thiệp
 
@@ -14,7 +14,7 @@ Cần Node.js 18 trở lên. Trong thư mục project, chạy:
 npm start
 ```
 
-Mở `http://localhost:3000` để xem thiệp. RSVP được lưu trong `data/rsvps.json`; nếu khách trùng tên, phản hồi mới nhất sẽ cập nhật phản hồi cũ.
+Mở `http://localhost:3000` để xem thiệp. Gửi mỗi khách một đường dẫn có tham số `Name`, ví dụ `https://ten-website.onrender.com/?Name=Lan%20Anh`. Tên được tự điền và khóa trong thiệp. RSVP được lưu trong `data/rsvps.json`; nếu khách trùng tên, phản hồi mới nhất sẽ cập nhật phản hồi cũ.
 
 ## Xem danh sách RSVP
 
@@ -27,7 +27,7 @@ $env:RSVP_ADMIN_KEY = 'thay-bang-mot-ma-bi-mat-dai'
 npm start
 ```
 
-Khi deploy, dùng một dịch vụ có chạy được Node.js và hỗ trợ lưu trữ đĩa bền vững. Dữ liệu RSVP nằm trong `data/rsvps.json`, vì vậy nếu host chỉ có filesystem tạm thời thì dữ liệu có thể mất khi ứng dụng khởi động lại. Đặt biến `PORT` theo yêu cầu của host nếu cần.
+Khi deploy, ứng dụng cần Node.js 18 trở lên. Trên Render, để giữ RSVP qua các lần khởi động/deploy, gắn persistent disk tại `/var/data` và đặt `RSVP_DATA_DIR=/var/data`. Nếu không có ổ đĩa bền vững, dữ liệu có thể mất khi ứng dụng khởi động lại. Đặt biến `PORT` theo yêu cầu của host nếu cần.
 
 ## Chia sẻ
 

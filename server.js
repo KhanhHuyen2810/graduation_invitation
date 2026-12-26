@@ -2,12 +2,11 @@ const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
-const { spawnSync } = require('node:child_process');
 
 const ROOT = __dirname;
 const PUBLIC = path.join(ROOT, 'public');
 const IMAGE_DIR = path.join(ROOT, 'image');
-const DATA_DIR = path.join(ROOT, 'data');
+const DATA_DIR = process.env.RSVP_DATA_DIR || path.join(ROOT, 'data');
 const RSVP_FILE = path.join(DATA_DIR, 'rsvps.json');
 const PORT = Number(process.env.PORT) || 3000;
 const ADMIN_KEY = process.env.RSVP_ADMIN_KEY || 'change-this-admin-key';
@@ -22,19 +21,10 @@ function send(res, status, body, type = 'application/json; charset=utf-8') {
   else res.end(JSON.stringify(body));
 }
 function readRsvps() {
-  try { return JSON.parse(fs.readFileSync(RSVP_FILE, 'utf8')); } catch { return []; }
-}
-function runWorkbook(args) {
-  const python = process.env.PYTHON || 'python';
-  const result = spawnSync(python, [path.join(ROOT, 'workbook_rsvp.py'), ...args], {
-    encoding: 'utf8', windowsHide: true
-  });
-  let payload;
-  try { payload = JSON.parse((result.stdout || '').trim()); } catch { payload = null; }
-  if (result.error || result.status !== 0 || !payload) {
-    throw new Error(payload?.error || result.stderr?.trim() || 'Không đọc hoặc cập nhật được file Excel.');
-  }
-  return payload;
+  try {
+    const rows = JSON.parse(fs.readFileSync(RSVP_FILE, 'utf8'));
+    return Array.isArray(rows) ? rows : [];
+  } catch { return []; }
 }
 function safeText(value, max) {
   return String(value || '').replace(/[<>\u0000-\u001f]/g, '').trim().slice(0, max);
@@ -66,7 +56,6 @@ const server = http.createServer(async (req, res) => {
       const name = safeText(input.name, 80);
       const status = input.status === 'yes' || input.status === 'no' ? input.status : '';
       if (!name || !status) return send(res, 400, { error: 'Vui lòng nhập tên và chọn phản hồi.' });
-      runWorkbook(['update', name, status === 'yes' ? '1' : '0']);
       const rows = readRsvps();
       const row = { id: crypto.randomUUID(), name, status, updatedAt: new Date().toISOString() };
       const existing = rows.findIndex(item => item.name.toLocaleLowerCase('vi') === name.toLocaleLowerCase('vi'));
@@ -79,15 +68,11 @@ const server = http.createServer(async (req, res) => {
   }
   if (req.method === 'GET' && url.pathname === '/api/admin/rsvps') {
     if (!adminAuthorized(req, url)) return send(res, 401, { error: 'Mã quản trị không đúng.' });
-    try {
-      const guests = runWorkbook(['list']).guests;
-      return send(res, 200, {
-        yes: guests.filter(guest => guest.status === 1).map(guest => ({ name: guest.name })),
-        no: guests.filter(guest => guest.status === 0).map(guest => ({ name: guest.name }))
-      });
-    } catch (error) {
-      return send(res, 500, { error: error.message });
-    }
+    const rows = readRsvps();
+    return send(res, 200, {
+      yes: rows.filter(row => row.status === 'yes').map(row => ({ name: row.name })),
+      no: rows.filter(row => row.status === 'no').map(row => ({ name: row.name }))
+    });
   }
   if (req.method === 'GET' && url.pathname === '/admin') {
     const file = path.join(PUBLIC, 'admin.html');
